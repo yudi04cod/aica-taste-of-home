@@ -39,7 +39,20 @@ REQUIRED_DETAILS = (
     "who are thirty",
 )
 
-FORBIDDEN = ("\n", "\r", "\t", "  ", "cook with love", "http")
+FORBIDDEN = (
+    "\n",
+    "\r",
+    "\t",
+    "  ",
+    "cook with love",
+    "http",
+    "TODO",
+    "lorem",
+    "[",
+    "]",
+    "{",
+    "}",
+)
 
 
 def validate(entry: str) -> None:
@@ -63,6 +76,23 @@ def validate(entry: str) -> None:
         raise ValueError("entry should be a single sentence")
     if entry.count(";") != 1:
         raise ValueError("entry should turn once, from trick to family")
+    for bad_punct in ("..", "!!", "??", " ;", "; "):
+        # "; " is the one legitimate turn; the others are typos that would
+        # blunt the single-utterance shape.  Handle it separately below.
+        if bad_punct != "; " and bad_punct in entry:
+            raise ValueError(f"entry contains stray punctuation: {bad_punct!r}")
+    if "; " not in entry:
+        raise ValueError("entry should turn once, from trick to family")
+
+    # The trick must land before the turn and the family punchline after
+    # it, so a future edit cannot swap the recipe for the joke.
+    trick_clause, _, family_clause = entry.partition(";")
+    for phrase in ("butters the outside", "presses it"):
+        if phrase not in trick_clause.lower():
+            raise ValueError(f"trick phrase must precede ';': {phrase!r}")
+    for phrase in ("cuts it diagonally", "who are thirty"):
+        if phrase not in family_clause.lower():
+            raise ValueError(f"family punchline must follow ';': {phrase!r}")
 
     lowered = entry.lower()
     position = -1
